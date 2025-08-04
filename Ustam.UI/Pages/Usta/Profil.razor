@@ -1,0 +1,84 @@
+﻿@page "/usta/profilim"
+@inject Blazored.LocalStorage.ILocalStorageService localStorage
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@using System.Net.Http.Json
+@using Ustam.Application.DTOs;
+
+<h3 class="mb-4">👨‍🔧 Usta Profilim</h3>
+
+@if (isLoading)
+{
+    <p>Yükleniyor...</p>
+}
+else if (usta != null)
+{
+    <div class="card shadow-sm p-4">
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <strong>Ad Soyad:</strong> @usta.AdSoyad
+            </div>
+            <div class="col-md-6">
+                <strong>Email:</strong> @usta.Email
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <strong>Telefon:</strong> @usta.Telefon
+            </div>
+            <div class="col-md-6">
+                <strong>Şehir:</strong> @usta.Sehir
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <strong>İlçe:</strong> @usta.Ilce
+            </div>
+            <div class="col-md-6">
+                <strong>Meslek:</strong> @usta.Meslek
+            </div>
+        </div>
+
+        <button class="btn btn-primary mt-3" @onclick="Duzenle">Profili Düzenle</button>
+    </div>
+}
+else
+{
+    <div class="alert alert-warning">Usta bilgisi alınamadı.</div>
+}
+
+@code {
+    private bool isLoading = true;
+    private UstaDto? usta;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var kullaniciIdStr = await localStorage.GetItemAsync<string>("kullaniciId");
+
+            if (!string.IsNullOrWhiteSpace(kullaniciIdStr) && int.TryParse(kullaniciIdStr, out int kullaniciId))
+            {
+                usta = await Http.GetFromJsonAsync<UstaDto>($"api/usta/kullanici/{kullaniciId}");
+            }
+            else
+            {
+                Console.WriteLine("Kullanıcı ID alınamadı.");
+                Navigation.NavigateTo("/login");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Profil yüklenirken hata: " + ex.Message);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    void Duzenle()
+    {
+        Navigation.NavigateTo("/usta/profil-duzenle");
+    }
+}

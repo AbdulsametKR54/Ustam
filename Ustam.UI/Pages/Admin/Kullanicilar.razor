@@ -1,0 +1,154 @@
+﻿@page "/admin/kullanicilar"
+@inject HttpClient Http
+
+<div class="container my-5">
+    <div class="card shadow-sm p-4">
+        <h3 class="mb-4 text-primary">Tüm Kullanıcılar</h3>
+
+        <div class="row g-3 align-items-center mb-4">
+            <div class="col-md-4">
+                <input class="form-control" placeholder="İsim ile ara..." @bind="aramaIsim" />
+            </div>
+            <div class="col-md-4">
+                <input class="form-control" placeholder="Meslek ile ara..." @bind="aramaMeslek" />
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" @bind="seciliDurum">
+                    <option value="">Durum: Hepsi</option>
+                    <option value="true">Aktif Kullanıcılar</option>
+                    <option value="false">Pasif Kullanıcılar</option>
+                </select>
+            </div>
+            <div class="col-md-1 d-grid">
+                <button class="btn btn-primary" @onclick="Filtrele">Ara</button>
+            </div>
+        </div>
+
+        @if (kullanicilar == null)
+        {
+            <p class="text-center">Yükleniyor...</p>
+        }
+        else if (!FiltreliKullanicilar.Any())
+        {
+            <p class="text-center text-muted fst-italic">Kayıtlı kullanıcı bulunamadı.</p>
+        }
+        else
+        {
+            <table class="table table-hover table-bordered align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Ad Soyad</th>
+                        <th>Email</th>
+                        <th>Meslek</th>
+                        <th>Durum</th>
+                        <th style="width:120px;">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var k in FiltreliKullanicilar)
+                    {
+                        <tr>
+                            <td>@k.AdSoyad</td>
+                            <td>@k.Email</td>
+                            <td>@k.Rol</td>
+                            <td>
+                                <span class="badge @(k.IsActive ? "bg-success" : "bg-secondary")">
+                                    @(k.IsActive ? "Aktif" : "Pasif")
+                                </span>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm @(k.IsActive ? "btn-danger" : "btn-success")"
+                                        @onclick="() => KullaniciDurumGuncelle(k.Id, !k.IsActive)">
+                                    @(k.IsActive ? "Pasifleştir" : "Aktifleştir")
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+@code {
+    private List<KullaniciDto> kullanicilar;
+    private string aramaIsim = "";
+    private string aramaMeslek = "";
+    private string seciliDurum = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await KullanicilariYukle();
+    }
+
+    private async Task KullanicilariYukle()
+    {
+        try
+        {
+            kullanicilar = await Http.GetFromJsonAsync<List<KullaniciDto>>("api/kullanici");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Kullanıcılar yüklenemedi: " + ex.Message);
+            kullanicilar = new List<KullaniciDto>();
+        }
+    }
+
+    private async Task Filtrele()
+    {
+        // API'yi isim, meslek ve durum parametreleriyle çağır
+        var queryParams = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(aramaIsim))
+            queryParams.Add($"isim={Uri.EscapeDataString(aramaIsim)}");
+
+        if (!string.IsNullOrWhiteSpace(aramaMeslek))
+            queryParams.Add($"meslek={Uri.EscapeDataString(aramaMeslek)}");
+
+        if (!string.IsNullOrWhiteSpace(seciliDurum))
+            queryParams.Add($"durum={seciliDurum}");
+
+        var queryString = queryParams.Count > 0 ? "search?" + string.Join("&", queryParams) : "";
+
+        try
+        {
+            kullanicilar = await Http.GetFromJsonAsync<List<KullaniciDto>>($"api/kullanici/{queryString}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Filtreleme başarısız: " + ex.Message);
+            kullanicilar = new List<KullaniciDto>();
+        }
+    }
+
+    private async Task KullaniciDurumGuncelle(int id, bool yeniDurum)
+    {
+        var response = await Http.PutAsJsonAsync("api/kullanici/durum", new
+        {
+            Id = id,
+            IsActive = yeniDurum
+        });
+
+        if (response.IsSuccessStatusCode)
+        {
+            await Filtrele();
+        }
+        else
+        {
+            var hata = await response.Content.ReadAsStringAsync();
+            Console.WriteLine("Durum güncellenemedi: " + hata);
+        }
+    }
+
+    private IEnumerable<KullaniciDto> FiltreliKullanicilar =>
+        kullanicilar ?? Enumerable.Empty<KullaniciDto>();
+
+    public class KullaniciDto
+    {
+        public int Id { get; set; }
+        public string AdSoyad { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Rol { get; set; } = "";
+        public bool IsActive { get; set; }
+    }
+}

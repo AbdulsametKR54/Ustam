@@ -1,0 +1,218 @@
+﻿@page "/usta/usta-basvuru"
+@using System.ComponentModel.DataAnnotations
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject Blazored.LocalStorage.ILocalStorageService localStorage
+
+<div class="container mt-5">
+    <div class="card shadow-sm p-4">
+        <h3 class="mb-4 text-primary">🔧 Usta Başvuru Formu</h3>
+
+        @if (!string.IsNullOrWhiteSpace(mesaj))
+        {
+            <div class="alert alert-info">@mesaj</div>
+        }
+
+        <EditForm Model="basvuru" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Meslek</label>
+                <InputSelect class="form-select" @bind-Value="basvuru.Meslek">
+                    <option value="">Meslek seçiniz</option>
+                    @foreach (var meslek in Meslekler)
+                    {
+                        <option value="@meslek">@meslek</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => basvuru.Meslek)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Şehir (İl)</label>
+                <InputSelect class="form-select" @bind-Value="selectedIlId">
+                    <option value="">İl seçiniz</option>
+                    @foreach (var il in Iller)
+                    {
+                        <option value="@il.Id">@il.Ad</option>
+                    }
+                </InputSelect>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">İlçe</label>
+                <InputSelect class="form-select" @bind-Value="basvuru.Ilce">
+                    <option value="">İlçe seçiniz</option>
+                    @foreach (var ilce in Ilceler)
+                    {
+                        <option value="@ilce.Ad">@ilce.Ad</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => basvuru.Ilce)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Telefon</label>
+                <InputText class="form-control" @bind-Value="basvuru.Telefon" placeholder="05XXXXXXXXX" />
+                <ValidationMessage For="@(() => basvuru.Telefon)" />
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-bold">Açıklama</label>
+                <InputTextArea class="form-control" @bind-Value="basvuru.Aciklama" rows="4" placeholder="Dilerseniz kendiniz hakkında kısa bir not bırakabilirsiniz..." />
+            </div>
+
+            <button type="submit" class="btn btn-success w-100">Başvuruyu Gönder</button>
+        </EditForm>
+    </div>
+</div>
+
+
+@code {
+    private UstaBasvuru basvuru = new();
+    private string mesaj;
+
+    private List<Il> Iller = new();
+    private List<Ilce> Ilceler = new();
+    private int? _selectedIlId;
+    private int? selectedIlId
+    {
+        get => _selectedIlId;
+        set
+        {
+            if (_selectedIlId != value)
+            {
+                _selectedIlId = value;
+                _ = OnIlChanged(value); // async metot olduğu için _ =
+            }
+        }
+    }
+
+    private List<string> Meslekler = new()
+    {
+        "Marangoz", "Elektrikçi", "Tesisatçı", "Boyacı", "Bahçıvan"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var token = await localStorage.GetItemAsync<string>("authToken");
+        if (string.IsNullOrEmpty(token))
+        {
+            Navigation.NavigateTo("/login", true);
+            return;
+        }
+
+        if (!Http.DefaultRequestHeaders.Contains("Authorization"))
+        {
+            Http.DefaultRequestHeaders.Authorization =
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        }
+
+        try
+        {
+            Iller = await Http.GetFromJsonAsync<List<Il>>("api/iller");
+        }
+        catch (Exception ex)
+        {
+            mesaj = $"İller çekilirken hata oluştu: {ex.Message}";
+        }
+    }
+
+    private async Task OnIlChanged(int? ilId)
+    {
+        if (ilId.HasValue)
+        {
+            var il = Iller.FirstOrDefault(x => x.Id == ilId.Value);
+            if (il != null)
+                basvuru.Sehir = il.Ad;
+
+            basvuru.Ilce = null;
+            Ilceler.Clear();
+
+            var token = await localStorage.GetItemAsync<string>("authToken");
+
+            try
+            {
+                var request = new HttpRequestMessage(HttpMethod.Get, $"api/ilce/byil/{ilId.Value}");
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+                var response = await Http.SendAsync(request);
+                if (response.IsSuccessStatusCode)
+                {
+                    Ilceler = await response.Content.ReadFromJsonAsync<List<Ilce>>();
+                }
+            }
+            catch (Exception)
+            {
+                // Sessiz geç
+            }
+
+            StateHasChanged();
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        mesaj = null;
+
+        var storedKullaniciId = await localStorage.GetItemAsync<string>("kullaniciId");
+
+        if (string.IsNullOrEmpty(storedKullaniciId) || !int.TryParse(storedKullaniciId, out int kullaniciId))
+        {
+            mesaj = "Lütfen giriş yapınız.";
+            return;
+        }
+
+        if (string.IsNullOrEmpty(basvuru.Ilce))
+        {
+            mesaj = "Lütfen ilçe seçiniz.";
+            return;
+        }
+
+        basvuru.KullaniciId = kullaniciId;
+
+        var response = await Http.PostAsJsonAsync("api/UstaBasvuru", basvuru);
+
+        if (response.IsSuccessStatusCode)
+        {
+            mesaj = "Başvurunuz başarıyla alındı.";
+            Navigation.NavigateTo("/home");
+        }
+        else
+        {
+            mesaj = "Başvuru sırasında bir hata oluştu.";
+        }
+    }
+
+    public class UstaBasvuru
+    {
+        public int KullaniciId { get; set; }
+
+        [Required(ErrorMessage = "Meslek seçimi zorunludur.")]
+        public string Meslek { get; set; }
+
+        public string Sehir { get; set; }
+        public string Ilce { get; set; }
+
+        [Required(ErrorMessage = "Telefon zorunludur.")]
+        [StringLength(11, MinimumLength = 11, ErrorMessage = "Telefon numarası 11 haneli olmalıdır.")]
+        [RegularExpression("^[0-9]*$", ErrorMessage = "Telefon numarası sadece rakamlardan oluşmalıdır.")]
+        public string Telefon { get; set; }
+
+        public string Aciklama { get; set; }
+    }
+
+    public class Il
+    {
+        public int Id { get; set; }
+        public string Ad { get; set; }
+    }
+
+    public class Ilce
+    {
+        public int Id { get; set; }
+        public string Ad { get; set; }
+        public int IlId { get; set; }
+    }
+}

@@ -1,0 +1,475 @@
+﻿/* GENEL STİLLER */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #ede9fe; /* Açık mor arka plan */
+    color: #1e1b4b;
+    margin: 0;
+    padding: 0;
+}
+
+/* ORTAK KUTU STİLİ (Login, Register) */
+.form-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    padding: 1rem;
+    background-color: #ede9fe;
+}
+
+.form-box {
+    background-color: #fff;
+    padding: 2rem 2.5rem;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(49, 46, 129, 0.15);
+    max-width: 450px;
+    width: 100%;
+}
+
+    .form-box h3 {
+        text-align: center;
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+        color: #312e81;
+    }
+
+/* FORM KONTROLLERİ */
+.form-group {
+    margin-bottom: 1.25rem;
+    display: flex;
+    flex-direction: column;
+}
+
+    .form-group label {
+        font-weight: 500;
+        margin-bottom: 0.4rem;
+        color: #1e1b4b;
+    }
+
+.form-control {
+    height: 45px;
+    padding: 10px 14px;
+    font-size: 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background-color: #fff;
+    color: #1e1b4b;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+    .form-control:focus {
+        border-color: #7c3aed;
+        outline: none;
+        box-shadow: 0 0 6px rgba(124, 58, 237, 0.3);
+    }
+
+    .form-control::placeholder {
+        color: #9ca3af;
+    }
+
+/* BUTON STİLLERİ */
+.btn-submit {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    background-color: #7c3aed;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+    .btn-submit:hover {
+        background-color: #5b21b6;
+    }
+
+.switch-page {
+    margin-top: 1rem;
+    text-align: center;
+    color: #6b7280;
+}
+
+.btn-switch {
+    background: none;
+    border: none;
+    color: #7c3aed;
+    cursor: pointer;
+    font-weight: 600;
+    padding: 0;
+    margin-left: 5px;
+    text-decoration: underline;
+}
+
+    .btn-switch:hover {
+        color: #5b21b6;
+    }
+
+/* Dropdown menü üzerine gelince açılsın */
+.dropdown:hover > .dropdown-menu {
+    display: block;
+    margin-top: 0.5rem;
+}
+
+
+/* HATA / VALIDATION MESAJLARI */
+.validation-message {
+    color: #ef4444;
+    font-size: 0.85rem;
+    margin-top: 4px;
+}
+
+.error-message {
+    margin-top: 1rem;
+    padding: 10px;
+    background-color: #fee2e2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    border-radius: 8px;
+    text-align: center;
+}
+
+/* LOADING SPINNER */
+.loading-progress {
+    position: relative;
+    display: block;
+    width: 8rem;
+    height: 8rem;
+    margin: 20vh auto 1rem;
+}
+
+    .loading-progress circle {
+        fill: none;
+        stroke: #e0e0e0;
+        stroke-width: 0.6rem;
+        transform-origin: 50% 50%;
+        transform: rotate(-90deg);
+    }
+
+        .loading-progress circle:last-child {
+            stroke: #7c3aed;
+            stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
+            transition: stroke-dasharray 0.05s ease-in-out;
+        }
+
+.loading-progress-text {
+    position: absolute;
+    inset: calc(20vh + 3.25rem) 0 auto 0.2rem;
+    text-align: center;
+    font-weight: bold;
+}
+
+    .loading-progress-text::after {
+        content: var(--blazor-load-percentage-text, "Yükleniyor");
+    }
+
+/* KOD BLOKLARI */
+code {
+    color: #f97316;
+}
+
+
+/* USTA KARTI TASARIMI */
+.usta-card {
+    background-color: #f8fafc;
+    border: 1px solid #d1d5db;
+    border-radius: 16px;
+    padding: 1rem 1.5rem;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.03);
+    display: flex;
+    align-items: center;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+    .usta-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.06);
+    }
+
+.usta-card-content {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2rem;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.usta-name {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #1e40af;
+    margin-bottom: 0.25rem;
+    flex: 1 1 100%;
+}
+
+
+/* ARAMA / FİLTRELEME ALANI */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    align-items: center;
+}
+
+.filter-input {
+    flex: 1 1 200px;
+}
+
+.btn-filter {
+    background-color: #22c55e;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+    .btn-filter:hover {
+        background-color: #16a34a;
+    }
+
+.btn-clear {
+    background-color: #ef4444;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+    .btn-clear:hover {
+        background-color: #dc2626;
+    }
+
+/* 5'li grid sistem ve daha dar kart boşlukları için */
+.usta-card-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+/* kart üstü tıklanabilir ve hover animasyonlu */
+.usta-card {
+    background-color: #f8fafc;
+    border: 1px solid #d1d5db;
+    border-radius: 12px;
+    padding: 1rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+    .usta-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 10px rgba(0,0,0,0.08);
+    }
+
+.usta-card-content {Q
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    text-align: left;
+}
+
+.usta-name {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #1e40af;
+}
+
+.usta-detay-card {
+    max-width: 600px;
+    margin: 2rem auto;
+    padding: 2rem;
+    background-color: #ffffff;
+    border-radius: 1rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+/* TAKVİM TASARIMI */
+#takvimDiv {
+    max-width: 1100px;
+    margin: 2rem auto;
+    background-color: #ffffff;
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 8px 24px rgba(49, 46, 129, 0.12);
+}
+
+/* Başlık */
+.fc .fc-toolbar-title {
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: #312e81;
+}
+
+/* Butonlar */
+.fc .fc-button {
+    background-color: #7c3aed;
+    border: none;
+    color: #ffffff;
+    padding: 6px 12px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: 6px;
+    transition: background-color 0.3s ease;
+}
+
+    .fc .fc-button:hover {
+        background-color: #5b21b6;
+    }
+
+/* Gün başlıkları */
+.fc .fc-col-header-cell-cushion {
+    color: #4c1d95;
+    font-weight: 500;
+}
+
+/* Günler arka plan */
+.fc .fc-daygrid-day {
+    background-color: #f5f3ff;
+}
+
+/* Etkinlik görünümü */
+.fc-event {
+    background-color: #22c55e !important;
+    color: white !important;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    padding: 2px 6px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+/* Bugünkü gün */
+.fc .fc-day-today {
+    background-color: #ddd6fe !important;
+}
+
+
+/*POP UP*/
+.popup-info {
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    max-width: 400px;
+    margin-bottom: 1rem;
+}
+
+
+/*Altı çizgili*/
+/* Gün adlarındaki alt çizgiyi kaldırmak için */
+.fc-col-header-cell,
+.fc-col-header-cell a {
+    text-decoration: none !important;
+}
+
+/* Tarih sayıların alt çizgiyi kaldırmak için */
+.fc-daygrid-day-number,
+.fc-daygrid-day-number a {
+    text-decoration: none !important;
+}
+
+/*
+    DASHBOARD
+*/
+.dashboard-title {
+    text-align: center;
+    font-size: 1.8rem;
+    margin: 1rem 0;
+    font-weight: bold;
+}
+
+.dashboard-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1.5rem;
+    padding: 1rem;
+}
+
+.dashboard-card {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: 0.3s ease;
+}
+
+    .dashboard-card:hover {
+        transform: scale(1.03);
+    }
+
+.progress-ring {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    margin-bottom: 1rem;
+}
+
+.loading-ring {
+    border: 6px solid #e5e7eb;
+    border-top: 6px solid #3b82f6;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.stat-title {
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.bg-blue {
+    background-color: #2563eb;
+}
+
+.bg-green {
+    background-color: #22c55e;
+}
+
+.bg-red {
+    background-color: #ef4444;
+}
+
+.bg-purple {
+    background-color: #8b5cf6;
+}
+
+.bg-orange {
+    background-color: #f97316;
+}
+
+.bg-teal {
+    background-color: #14b8a6;
+}
+
+.bg-yellow {
+    background-color: #facc15;
+}

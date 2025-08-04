@@ -1,0 +1,124 @@
+﻿@page "/usta/usta-takvim"
+@implements IDisposable
+
+@inject HttpClient Http
+@inject Blazored.LocalStorage.ILocalStorageService localStorage
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<h3 class="text-primary mb-3">📅 Randevu Takvimi</h3>
+
+@if (SeciliTalep != null)
+{
+    <div class="popup-info card p-3 mb-3 shadow-sm">
+        <h5>Randevu Detayı</h5>
+        <p><strong>Müşteri:</strong> @SeciliTalep.MusteriAdSoyad</p>
+        <p><strong>Tarih:</strong> @SeciliTalep.Tarih.ToString("dd.MM.yyyy HH:mm")</p>
+        <p><strong>Açıklama:</strong> @SeciliTalep.Aciklama</p>
+        <p><strong>Durum:</strong> @SeciliTalep.Durum</p>
+        <div class="d-flex flex-wrap gap-3 mt-2 mb-2">
+            <button class="btn btn-sm btn-success" @onclick='() => GuncelleDurum("Tamamlandı")'>✅ Tamamlandı</button>
+            <button class="btn btn-sm btn-warning" @onclick='() => GuncelleDurum("Tamamlanamadı")'>❌ Tamamlanamadı</button>
+            <button class="btn btn-sm btn-danger" @onclick='() => GuncelleDurum("İptal Edildi")'>🗑️ İptal Et</button>
+        </div>
+        <button class="btn btn-sm btn-secondary" @onclick="() => SeciliTalep = null">Kapat</button>
+    </div>
+}
+
+<div id="takvimDiv"></div>
+
+@code {
+    public List<TalepDto> Talepler { get; set; } = new();
+    public List<TakvimEvent> TakvimEventleri { get; set; } = new();
+    public TalepDto? SeciliTalep { get; set; }
+
+    private DotNetObjectReference<Takvim>? objRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var token = await localStorage.GetItemAsync<string>("authToken");
+            if (string.IsNullOrEmpty(token))
+            {
+                Navigation.NavigateTo("/login", true);
+                return;
+            }
+
+            Http.DefaultRequestHeaders.Authorization =
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+            var kullaniciIdStr = await localStorage.GetItemAsync<string>("kullaniciId");
+            if (int.TryParse(kullaniciIdStr, out int kullaniciId))
+            {
+                Talepler = await Http.GetFromJsonAsync<List<TalepDto>>($"api/talep/usta/{kullaniciId}/takvim") ?? new();
+
+                TakvimEventleri = Talepler.Select(t => new TakvimEvent
+                {
+                    id = t.Id.ToString(),
+                    title = $"{t.MusteriAdSoyad} - {t.Aciklama}",
+                    start = t.Tarih.ToString("yyyy-MM-dd"),
+                    end = t.Tarih.AddHours(1).ToString("yyyy-MM-ddTHH")
+                }).ToList();
+
+                objRef = DotNetObjectReference.Create(this);
+                await JS.InvokeVoidAsync("randevuTakvimi.initTakvim", "takvimDiv", TakvimEventleri, objRef);
+            }
+        }
+    }
+
+    private async Task GuncelleDurum(string yeniDurum)
+    {
+        if (SeciliTalep is null)
+            return;
+
+        var guncelDurum = new { Durum = yeniDurum };
+
+        var response = await Http.PutAsJsonAsync($"api/talep/{SeciliTalep.Id}/durum", guncelDurum);
+
+        if (response.IsSuccessStatusCode)
+        {
+            await JS.InvokeVoidAsync("alert", "Durum güncellendi.");
+            SeciliTalep.Durum = yeniDurum;
+            StateHasChanged();
+        }
+        else
+        {
+            await JS.InvokeVoidAsync("alert", "Durum güncellenemedi.");
+        }
+    }
+
+    [JSInvokable]
+    public void TalepSecildi(string randevuId)
+    {
+        if (int.TryParse(randevuId, out int id))
+        {
+            SeciliTalep = Talepler.FirstOrDefault(t => t.Id == id);
+            StateHasChanged();
+        }
+    }
+
+    public class TalepDto
+    {
+        public int Id { get; set; }
+        public int KullaniciId { get; set; }
+        public int UstaId { get; set; }
+        public string MusteriAdSoyad { get; set; } = string.Empty;
+        public string? Aciklama { get; set; } = string.Empty;
+        public DateTime Tarih { get; set; }
+        public string Durum { get; set; } = "Beklemede";
+    }
+
+    public class TakvimEvent
+    {
+        public string id { get; set; } = string.Empty;
+        public string title { get; set; } = string.Empty;
+        public string start { get; set; } = string.Empty;
+        public string end { get; set; } = string.Empty;
+    }
+
+    public void Dispose()
+    {
+        objRef?.Dispose();
+    }
+}

@@ -1,0 +1,99 @@
+﻿@page "/usta/talepkontrol"
+@inject HttpClient Http
+@inject Blazored.LocalStorage.ILocalStorageService localStorage
+
+<h3 class="text-xl font-semibold mb-4">Talepler</h3>
+
+@if (talepler == null)
+{
+    <div class="text-gray-500">Yükleniyor...</div>
+}
+else if (!talepler.Any())
+{
+    <div class="alert alert-info">Hiç talep bulunamadı.</div>
+}
+else
+{
+    <div class="card shadow p-3 rounded">
+        <table class="table table-striped table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Müşteri Adı</th>
+                    <th>Durum</th>
+                    <th>Randevu Tarihi</th>
+                    <th class="text-center">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var talep in talepler)
+                {
+                    <tr>
+                        <td>@talep.MusteriAdSoyad</td>
+                        <td>
+                            <span class="badge @GetBadgeClass(talep.Durum)">
+                                @talep.Durum
+                            </span>
+                        </td>
+                        <td>@talep.Tarih.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td class="text-center">
+                            @if (talep.Durum == "Beklemede")
+                            {
+                                <button class="btn btn-success btn-sm me-2" @onclick="() => Onayla(talep.Id)">✅ Onayla</button>
+                                <button class="btn btn-danger btn-sm" @onclick="() => Reddet(talep.Id)">❌ Reddet</button>
+                            }
+                            else
+                            {
+                                <span>@talep.Durum</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<TalepDto>? talepler;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var kullaniciId = await localStorage.GetItemAsync<int>("kullaniciId");
+            talepler = await Http.GetFromJsonAsync<List<TalepDto>>($"api/talep/usta-talepleri/{kullaniciId}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Hata oluştu: {ex.Message}");
+        }
+    }
+
+    private async Task Onayla(int id)
+    {
+        await Http.PostAsync($"api/talep/onayla/{id}", null);
+        await OnInitializedAsync(); // Listeyi güncelle
+    }
+
+    private async Task Reddet(int id)
+    {
+        await Http.PostAsync($"api/talep/reddet/{id}", null);
+        await OnInitializedAsync(); // Listeyi güncelle
+    }
+
+    private string GetBadgeClass(string durum) => durum switch
+    {
+        "Beklemede" => "bg-warning text-dark",
+        "Onaylandı" => "bg-success",
+        "Reddedildi" => "bg-danger",
+        _ => "bg-secondary"
+    };
+
+    public class TalepDto
+    {
+        public int Id { get; set; }
+        public string MusteriAdSoyad { get; set; } = "";
+        public string Durum { get; set; } = "";
+        public DateTime Tarih { get; set; }
+    }
+}

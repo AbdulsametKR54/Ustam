@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.17" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="8.0.17" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="8.0.17" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.18" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.18">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ustam.Infrastructure\Ustam.Infrastructure.csproj" />
+    <ProjectReference Include="..\Ustam.UI\Ustam.UI.csproj" />
+  </ItemGroup>
+
+  <!-- API projesindeki UI statik dosyalarını publish dışı bırak -->
+  <ItemGroup>
+    <Content Update="wwwroot\css\**\*.*">
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </Content>
+    <Content Update="wwwroot\js\**\*.*">
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </Content>
+    <Content Update="wwwroot\assets\**\*.*">
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+  <!-- UI projesi publish sonrası çıktılarını API wwwroot klasörüne kopyala -->
+  <Target Name="CopyBlazorAppToApi" AfterTargets="Publish">
+    <PropertyGroup>
+      <UstamUIPublishDir>..\Ustam.UI\bin\$(Configuration)\net8.0\publish\wwwroot\</UstamUIPublishDir>
+      <ApiWwwrootDir>wwwroot\</ApiWwwrootDir>
+    </PropertyGroup>
+
+    <Exec Command="dotnet publish ..\Ustam.UI\Ustam.UI.csproj -c $(Configuration) -o ..\Ustam.UI\bin\$(Configuration)\net8.0\publish" />
+
+    <ItemGroup>
+      <UstamUIFiles Include="..\Ustam.UI\bin\$(Configuration)\net8.0\publish\wwwroot\**\*.*" />
+    </ItemGroup>
+
+    <RemoveDir Directories="$(ApiWwwrootDir)" /> <!-- Önce API wwwroot temizlenir -->
+    <MakeDir Directories="$(ApiWwwrootDir)" />  <!-- Temiz klasör yeniden oluşturulur -->
+
+    <Copy SourceFiles="@(UstamUIFiles)" DestinationFolder="$(ApiWwwrootDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

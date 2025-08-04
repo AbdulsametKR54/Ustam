@@ -1,0 +1,105 @@
+﻿@page "/"
+@layout EmptyLayout
+@inject NavigationManager Navigation
+@inject HttpClient Http
+@inject Blazored.LocalStorage.ILocalStorageService localStorage
+@using System.ComponentModel.DataAnnotations
+
+<div class="form-wrapper">
+    <div class="form-box">
+        <EditForm Model="@loginModel" OnValidSubmit="HandleLogin">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="validation-message" />
+
+            <h3>Giriş Yap</h3>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <InputText id="email" @bind-Value="loginModel.Email" class="form-control" placeholder="Email adresiniz" />
+                <ValidationMessage For="@(() => loginModel.Email)" class="validation-message" />
+            </div>
+
+            <div class="form-group">
+                <label for="password">Şifre</label>
+                <InputText id="password" @bind-Value="loginModel.Sifre" type="password" class="form-control" placeholder="Şifreniz" />
+                <ValidationMessage For="@(() => loginModel.Sifre)" class="validation-message" />
+            </div>
+
+            <button type="submit" class="btn-submit">Giriş Yap</button>
+        </EditForm>
+
+        <p class="switch-page">
+            Hesabınız yok mu?
+            <button @onclick="NavigateToRegister" class="btn-switch">Kayıt Ol</button>
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="error-message">@errorMessage</div>
+        }
+    </div>
+</div>
+
+@code {
+    private LoginModel loginModel = new();
+    private string errorMessage;
+
+    private async Task HandleLogin()
+    {
+        errorMessage = string.Empty;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/auth/login", loginModel);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var auth = await response.Content.ReadFromJsonAsync<AuthResponse>();
+
+                if (auth is not null)
+                {
+                    await localStorage.SetItemAsync("authToken", auth.Token);
+                    await localStorage.SetItemAsync("kullaniciId", auth.KullaniciId);
+                    await localStorage.SetItemAsync("kullaniciRol", auth.Rol);
+
+                    Navigation.NavigateTo("/home", true);
+                }
+                else
+                {
+                    errorMessage = "Giriş bilgileri alınamadı.";
+                }
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                errorMessage = !string.IsNullOrEmpty(error) ? error : "Giriş başarısız.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Hata: {ex.Message}";
+        }
+    }
+
+    private void NavigateToRegister()
+    {
+        Navigation.NavigateTo("/kayit/register");
+    }
+
+    public class LoginModel
+    {
+        [Required(ErrorMessage = "Email zorunludur")]
+        [EmailAddress(ErrorMessage = "Geçerli bir email giriniz")]
+        public string Email { get; set; }
+
+        [Required(ErrorMessage = "Şifre zorunludur")]
+        public string Sifre { get; set; }
+    }
+
+    public class AuthResponse
+    {
+        public string Token { get; set; }
+        public int KullaniciId { get; set; }
+        public string Rol { get; set; }
+    }
+}

@@ -1,0 +1,97 @@
+﻿@page "/musteri/talepler"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject Blazored.LocalStorage.ILocalStorageService localStorage
+@using Ustam.Application.DTOs 
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+
+
+<h3>Randevu Talebi Oluştur</h3>
+
+<div class="card p-4 shadow rounded" style="max-width: 600px;">
+    <EditForm Model="_talep" OnValidSubmit="TalepOlustur">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <select class="form-select mb-3" @bind="_talep.UstaId">
+            <option value="">-- Usta Seçin --</option>
+            @foreach (var usta in _ustalar)
+            {
+                <option value="@usta.Id">@usta.AdSoyad</option>
+            }
+        </select>
+
+        <div class="mb-3">
+            <label for="aciklama" class="form-label">Açıklama</label>
+            <InputTextArea id="aciklama" class="form-control" @bind-Value="_talep.Aciklama" />
+        </div>
+
+        <div class="mb-3">
+            <label for="tarih" class="form-label">Tarih</label>
+            <InputDate id="tarih" class="form-control" @bind-Value="_talep.Tarih" />
+        </div>
+
+        <button class="btn btn-primary" type="submit">Talep Gönder</button>
+    </EditForm>
+</div>
+
+@code {
+    private TalepDto _talep = new()
+    {
+        Tarih = DateTime.Today,
+        Durum = "Beklemede"
+    };
+
+    private List<UstaDto> _ustalar = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _ustalar = await Http.GetFromJsonAsync<List<UstaDto>>("api/usta");
+
+        var kullaniciIdStr = await localStorage.GetItemAsync<string>("kullaniciId");
+        if (int.TryParse(kullaniciIdStr, out int kullaniciId))
+        {
+            _talep.KullaniciId = kullaniciId;
+        }
+        else
+        {
+            await JS.InvokeVoidAsync("alert", "Giriş bilgisi bulunamadı. Lütfen tekrar giriş yapın.");
+            Navigation.NavigateTo("/login");
+        }
+    }
+
+    private async Task TalepOlustur()
+    {
+        var token = await localStorage.GetItemAsStringAsync("authToken");
+
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            await JS.InvokeVoidAsync("alert", "Giriş yapılmamış. Lütfen tekrar giriş yapın.");
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "api/talep")
+        {
+            Content = JsonContent.Create(_talep)
+        };
+
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var response = await Http.SendAsync(request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            await JS.InvokeVoidAsync("alert", "Talep başarıyla oluşturuldu.");
+            Navigation.NavigateTo("/home");
+        }
+        else
+        {
+            var message = await response.Content.ReadAsStringAsync();
+            await JS.InvokeVoidAsync("alert", $"Talep gönderilemedi. Hata: {message}");
+        }
+    }
+
+}

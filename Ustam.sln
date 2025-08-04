@@ -1,0 +1,52 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36203.30
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ustam.API", "Ustam.API\Ustam.API.csproj", "{CEDC7E56-5D1E-4540-8046-8F24337EC751}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ustam.Domain", "Ustam.Domain\Ustam.Domain.csproj", "{27B6545C-90A3-4AAC-ADCC-5DC0FB5A31FC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ustam.Application", "Ustam.Application\Ustam.Application.csproj", "{CBCF7FE2-FE91-4866-80DD-24D826B42BBA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ustam.Infrastructure", "Ustam.Infrastructure\Ustam.Infrastructure.csproj", "{FE04335E-23BF-4E94-9BB6-FEB756FE0C93}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ustam.UI", "Ustam.UI\Ustam.UI.csproj", "{C1E28922-7B1A-443C-9374-8AE42B99AD04}"
+	ProjectSection(ProjectDependencies) = postProject
+		{CBCF7FE2-FE91-4866-80DD-24D826B42BBA} = {CBCF7FE2-FE91-4866-80DD-24D826B42BBA}
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CEDC7E56-5D1E-4540-8046-8F24337EC751}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CEDC7E56-5D1E-4540-8046-8F24337EC751}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CEDC7E56-5D1E-4540-8046-8F24337EC751}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CEDC7E56-5D1E-4540-8046-8F24337EC751}.Release|Any CPU.Build.0 = Release|Any CPU
+		{27B6545C-90A3-4AAC-ADCC-5DC0FB5A31FC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{27B6545C-90A3-4AAC-ADCC-5DC0FB5A31FC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{27B6545C-90A3-4AAC-ADCC-5DC0FB5A31FC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{27B6545C-90A3-4AAC-ADCC-5DC0FB5A31FC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CBCF7FE2-FE91-4866-80DD-24D826B42BBA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CBCF7FE2-FE91-4866-80DD-24D826B42BBA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CBCF7FE2-FE91-4866-80DD-24D826B42BBA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CBCF7FE2-FE91-4866-80DD-24D826B42BBA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FE04335E-23BF-4E94-9BB6-FEB756FE0C93}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FE04335E-23BF-4E94-9BB6-FEB756FE0C93}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FE04335E-23BF-4E94-9BB6-FEB756FE0C93}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FE04335E-23BF-4E94-9BB6-FEB756FE0C93}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C1E28922-7B1A-443C-9374-8AE42B99AD04}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C1E28922-7B1A-443C-9374-8AE42B99AD04}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C1E28922-7B1A-443C-9374-8AE42B99AD04}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C1E28922-7B1A-443C-9374-8AE42B99AD04}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {9A3A5CB3-2B13-4891-BD3C-3B8332EA6965}
+	EndGlobalSection
+EndGlobal

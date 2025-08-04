@@ -1,0 +1,78 @@
+﻿@page "/admin/dashboard"
+@inject HttpClient Http
+
+<h3 class="dashboard-title">📊 Yönetici Paneli - Genel İstatistikler</h3>
+
+<div class="dashboard-container">
+    @if (loading)
+    {
+        @for (int i = 0; i < 6; i++)
+        {
+            <div class="dashboard-card">
+                <div class="progress-ring loading-ring"></div>
+                <div class="stat-title">Yükleniyor...</div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="dashboard-card">
+            <div class="progress-ring bg-blue">@stats.ToplamKullanici</div>
+            <div class="stat-title">Toplam Kullanıcı</div>
+        </div>
+        <div class="dashboard-card">
+            <div class="progress-ring bg-green">@stats.AktifKullanici</div>
+            <div class="stat-title">Aktif Kullanıcı</div>
+        </div>
+        <div class="dashboard-card">
+            <div class="progress-ring bg-red">@stats.PasifKullanici</div>
+            <div class="stat-title">Pasif Kullanıcı</div>
+        </div>
+        <div class="dashboard-card">
+            <div class="progress-ring bg-purple">@stats.ToplamUsta</div>
+            <div class="stat-title">Toplam Usta</div>
+        </div>
+        <div class="dashboard-card">
+            <div class="progress-ring bg-orange">@stats.BekleyenUstaBasvuru</div>
+            <div class="stat-title">Bekleyen Başvurular</div>
+        </div>
+        <div class="dashboard-card">
+            <div class="progress-ring bg-teal">@stats.ToplamTalep</div>
+            <div class="stat-title">Toplam Talep</div>
+        </div>
+        <div class="dashboard-card">
+            <div class="progress-ring bg-yellow">@stats.OrtalamaPuan.ToString("0.0")</div>
+            <div class="stat-title">Ortalama Puan</div>
+        </div>
+    }
+</div>
+
+@code {
+    DashboardStatsDto? stats;
+    bool loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        loading = true;
+        try
+        {
+            stats = await Http.GetFromJsonAsync<DashboardStatsDto>("api/admin/istatistikler");
+        }
+        catch
+        {
+            stats = new();
+        }
+        loading = false;
+    }
+
+    public class DashboardStatsDto
+    {
+        public int ToplamKullanici { get; set; }
+        public int AktifKullanici { get; set; }
+        public int PasifKullanici { get; set; }
+        public int ToplamUsta { get; set; }
+        public int BekleyenUstaBasvuru { get; set; }
+        public int ToplamTalep { get; set; }
+        public double OrtalamaPuan { get; set; }
+    }
+}

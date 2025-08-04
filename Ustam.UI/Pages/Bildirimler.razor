@@ -1,0 +1,82 @@
+﻿@page "/bildirimler"
+@inject HttpClient Http
+@using Blazored.LocalStorage
+@inject ILocalStorageService LocalStorage
+
+<div class="container mt-4">
+    <h3 class="text-2xl fw-bold mb-4 text-primary">📬 Bildirimler</h3>
+
+    @if (bildirimler == null)
+    {
+        <div class="text-muted">Yükleniyor...</div>
+    }
+    else if (bildirimler.Count == 0)
+    {
+        <div class="alert alert-info">Henüz bildiriminiz yok.</div>
+    }
+    else
+    {
+        <ul class="list-unstyled">
+            @foreach (var bildirim in bildirimler)
+            {
+                <li class="card mb-3 border @(bildirim.OkunduMu ? "border-success" : "border-primary")">
+                    <div class="card-body d-flex justify-content-between align-items-start bg-light">
+                        <div>
+                            <p class="mb-1">@bildirim.Icerik</p>
+                            <small class="text-muted">@bildirim.Tarih.ToString("g")</small>
+                        </div>
+
+                        <div>
+                            @if (!bildirim.OkunduMu)
+                            {
+                                <button class="btn btn-sm btn-outline-primary" @onclick="@(() => BildirimiOkunduYap(bildirim.Id))">
+                                    Okundu Yap
+                                </button>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">✓ Okundu</span>
+                            }
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private List<BildirimDto> bildirimler;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var token = await LocalStorage.GetItemAsync<string>("authToken");
+        if (!string.IsNullOrEmpty(token))
+        {
+            Http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        }
+
+        var kullaniciId = await LocalStorage.GetItemAsync<int>("kullaniciId");
+        bildirimler = await Http.GetFromJsonAsync<List<BildirimDto>>($"api/Bildirim/{kullaniciId}");
+    }
+
+
+    private async Task BildirimiOkunduYap(int id)
+    {
+        await Http.PostAsync($"api/Bildirim/okundu/{id}", null);
+        var bildirim = bildirimler.FirstOrDefault(b => b.Id == id);
+        if (bildirim != null)
+        {
+            bildirim.OkunduMu = true;
+        }
+    }
+
+
+    public class BildirimDto
+    {
+        public int Id { get; set; }
+        public string Icerik { get; set; }
+        public bool OkunduMu { get; set; }
+        public DateTime Tarih { get; set; }
+    }
+}

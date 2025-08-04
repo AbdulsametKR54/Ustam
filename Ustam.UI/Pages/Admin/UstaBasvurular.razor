@@ -1,0 +1,122 @@
+﻿@page "/admin/ustabasvurular"
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<div class="container mt-5">
+    <div class="card shadow-sm p-4">
+        <h3 class="mb-4 text-primary">Usta Başvuruları</h3>
+
+        @if (basvurular == null)
+        {
+            <p>Yükleniyor...</p>
+        }
+        else if (basvurular.Count == 0)
+        {
+            <p class="text-muted fst-italic">Henüz hiç başvuru bulunamadı.</p>
+        }
+        else
+        {
+            <table class="table table-striped table-hover align-middle">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Ad Soyad</th>
+                        <th>Meslek</th>
+                        <th>Şehir</th>
+                        <th>Telefon</th>
+                        <th>Durum</th>
+                        <th class="text-center">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in basvurular)
+                    {
+                        <tr>
+                            <td>@b.Kullanici?.AdSoyad</td>
+                            <td>@b.Meslek</td>
+                            <td>@b.Sehir</td>
+                            <td>@b.Telefon</td>
+                            <td>
+                                @if (b.Durum == "Bekliyor")
+                                {
+                                    <span class="badge bg-warning text-dark">Bekliyor</span>
+                                }
+                                else if (b.Durum == "Onaylı")
+                                {
+                                    <span class="badge bg-success">Onaylı</span>
+                                }
+                                else if (b.Durum == "Reddedildi")
+                                {
+                                    <span class="badge bg-danger">Reddedildi</span>
+                                }
+                                else
+                                {
+                                    <span>@b.Durum</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                @if (b.Durum == "Bekliyor")
+                                {
+                                    <button class="btn btn-success btn-sm me-2" @onclick="@(() => Onayla(b.Id))">Onayla</button>
+                                    <button class="btn btn-danger btn-sm" @onclick="@(() => Reddet(b.Id))">Reddet</button>
+                                }
+                                else
+                                {
+                                    <span class="text-muted fst-italic">İşlem yapıldı</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+@code {
+    private List<UstaBasvuruResponse>? basvurular;
+
+    protected override async Task OnInitializedAsync()
+    {
+        basvurular = await Http.GetFromJsonAsync<List<UstaBasvuruResponse>>("api/UstaBasvuru");
+    }
+
+    private async Task Onayla(int id)
+    {
+        await Http.PutAsJsonAsync($"api/UstaBasvuru/{id}/durum", "Onaylı");
+        await Refresh();
+    }
+
+    private async Task Reddet(int id)
+    {
+        await Http.PutAsJsonAsync($"api/UstaBasvuru/{id}/durum", "Reddedildi");
+        await Refresh();
+    }
+
+    private async Task Refresh()
+    {
+        basvurular = await Http.GetFromJsonAsync<List<UstaBasvuruResponse>>("api/UstaBasvuru");
+        StateHasChanged();
+    }
+
+    public class KullaniciResponse
+    {
+        public int Id { get; set; }
+        public string AdSoyad { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Rol { get; set; } = "";
+    }
+
+    public class UstaBasvuruResponse
+    {
+        public int Id { get; set; }
+        public int KullaniciId { get; set; }
+        public string Meslek { get; set; } = "";
+        public string Sehir { get; set; } = "";
+        public string Ilce { get; set; } = "";
+        public string Telefon { get; set; } = "";
+        public string Aciklama { get; set; } = "";
+        public string Durum { get; set; } = "";
+        public DateTime BasvuruTarihi { get; set; }
+        public KullaniciResponse? Kullanici { get; set; }
+    }
+}

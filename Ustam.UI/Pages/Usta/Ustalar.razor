@@ -1,0 +1,97 @@
+﻿@page "/usta/ustalar"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<h3>Ustalar</h3>
+
+<div class="form-wrapper" style="align-items: start;">
+    <div class="form-box" style="width: 100%; max-width: 1200px;">
+
+        <!-- FİLTRELEME ALANI -->
+        <div class="filter-bar">
+            <input class="form-control filter-input" placeholder="Ad Soyad" @bind="adSoyad" />
+            <input class="form-control filter-input" placeholder="İl" @bind="il" />
+            <input class="form-control filter-input" placeholder="Meslek" @bind="meslek" />
+
+            <button class="btn-filter" @onclick="Filtrele">Filtrele</button>
+            <button class="btn-clear" @onclick="Temizle">Temizle</button>
+        </div>
+
+        <!-- USTALAR LİSTESİ -->
+        <div class="usta-card-container">
+            @if (filtreliUstalar is null || !filtreliUstalar.Any())
+            {
+                <p>Usta bulunamadı.</p>
+            }
+            else
+            {
+                @foreach (var usta in filtreliUstalar)
+                {
+                    <div class="usta-card" @onclick="() => NavigateToDetail(usta.Id)">
+                        <div class="usta-card-content">
+                            <div class="usta-name">@usta.AdSoyad</div>
+                            <div>@usta.Meslek</div>
+                            <div>@usta.Sehir</div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<UstaDto> filtreliUstalar = new();
+
+    private string adSoyad = "";
+    private string il = "";
+    private string meslek = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Filtrele(); // Sayfa ilk açıldığında hepsini getir
+    }
+
+    private async Task Filtrele()
+    {
+        try
+        {
+            var query = new Dictionary<string, string>();
+
+            if (!string.IsNullOrWhiteSpace(adSoyad)) query.Add("adSoyad", adSoyad);
+            if (!string.IsNullOrWhiteSpace(il)) query.Add("sehir", il);
+            if (!string.IsNullOrWhiteSpace(meslek)) query.Add("meslek", meslek);
+
+            var queryString = string.Join("&", query.Select(kvp => $"{kvp.Key}={Uri.EscapeDataString(kvp.Value)}"));
+
+            var url = string.IsNullOrWhiteSpace(queryString)
+                ? "api/usta/ara"
+                : $"api/usta/ara?{queryString}";
+
+            filtreliUstalar = await Http.GetFromJsonAsync<List<UstaDto>>(url);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Filtreleme hatası: " + ex.Message);
+        }
+    }
+
+    private async Task Temizle()
+    {
+        adSoyad = il = meslek = "";
+        await Filtrele();
+    }
+
+    private void NavigateToDetail(int id)
+    {
+        Navigation.NavigateTo($"/usta/usta-detay/{id}");
+    }
+
+    public class UstaDto
+    {
+        public int Id { get; set; }
+        public string AdSoyad { get; set; }
+        public string Sehir { get; set; }
+        public string Meslek { get; set; }
+    }
+}

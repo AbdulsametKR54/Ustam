@@ -1,0 +1,153 @@
+﻿@page "/home"
+@inject Blazored.LocalStorage.ILocalStorageService localStorage
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>Ana Sayfa</PageTitle>
+
+@if (loading)
+{
+    <div class="text-center mt-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Yükleniyor...</span>
+        </div>
+        <p>Yükleniyor...</p>
+    </div>
+}
+else if (string.IsNullOrEmpty(kullaniciAdi))
+{
+    <div class="alert alert-danger mt-4">
+        Kullanıcı bilgisi alınamadı. Lütfen tekrar giriş yapın.
+    </div>
+}
+else
+{
+    <div class="container mt-4">
+        <div class="text-center mb-4">
+            <h1 class="display-5 fw-bold text-primary">Usta'm'a Hoş Geldiniz</h1>
+            <h4 class="text-muted">Hoş geldin, @kullaniciAdi 👋</h4>
+        </div>
+
+        <div class="card shadow-sm p-4 mb-4 bg-white rounded">
+            <h5 class="card-title text-secondary mb-3">👤 Kullanıcı Bilgilerin</h5>
+            <p><strong>Ad:</strong> @kullaniciAdi</p>
+            <p><strong>Rol:</strong> @rol</p>
+            <p><strong>Email:</strong> @email</p>
+        </div>
+
+        @if (rol == "Musteri")
+        {
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <div class="card shadow-sm p-3 h-100">
+                        <h6 class="mb-2">Yakınındaki ustaları keşfet:</h6>
+                        <NavLink class="btn btn-primary w-100" href="/usta/ustalar">Ustaları Gör</NavLink>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <div class="card shadow-sm p-3 h-100">
+                        <h6 class="mb-2">Bir usta arıyorsan hemen talep oluştur:</h6>
+                        <NavLink class="btn btn-success w-100" href="/musteri/talepler">Talep Oluştur</NavLink>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (rol == "Usta")
+        {
+            <div class="card shadow-sm p-3">
+                @if (ustaBasvuruOnayli)
+                {
+                    <h6 class="mb-2">Sana gelen iş taleplerine göz at:</h6>
+                    <NavLink class="btn btn-success" href="/usta/talepkontrol">Taleplerim</NavLink>
+                }
+                else
+                {
+                    <p class="mb-2 text-warning">Usta başvurun onay bekliyor veya henüz başvuru yapmadın.</p>
+                    <NavLink class="btn btn-warning" href="/usta/usta-basvuru">Usta Başvurusu Yap</NavLink>
+                }
+            </div>
+        }
+        else if (rol == "Admin")
+        {
+            <div class="card shadow-sm p-3 bg-light border-start border-4 border-danger">
+                <h6 class="mb-2 text-danger">Yönetim paneline hoş geldiniz. Başvuruları yönetin:</h6>
+                <NavLink class="btn btn-danger" href="/admin/ustabasvurular">Usta Başvurularını Görüntüle</NavLink>
+            </div>
+        }
+    </div>
+}
+
+
+@code {
+    private string kullaniciAdi = "";
+    private string email = "";
+    private string rol = "";
+    private bool loading = true;
+    private bool ustaBasvuruOnayli = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var token = await localStorage.GetItemAsync<string>("authToken");
+        if (string.IsNullOrEmpty(token))
+        {
+            Navigation.NavigateTo("/login", true);
+            return;
+        }
+
+        var kullaniciIdStr = await localStorage.GetItemAsync<string>("kullaniciId");
+        if (int.TryParse(kullaniciIdStr, out int kullaniciId))
+        {
+            if (!Http.DefaultRequestHeaders.Contains("Authorization"))
+            {
+                Http.DefaultRequestHeaders.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            }
+
+            try
+            {
+                var kullanici = await Http.GetFromJsonAsync<Kullanici>($"api/kullanici/{kullaniciId}");
+                if (kullanici != null)
+                {
+                    if (!kullanici.IsActive)
+                    {
+                        // Kullanıcı pasifse login sayfasına gönder
+                        Navigation.NavigateTo("/login", true);
+                        return;
+                    }
+
+                    kullaniciAdi = kullanici.AdSoyad;
+                    email = kullanici.Email;
+                    rol = kullanici.Rol;
+
+                    if (rol == "Usta")
+                    {
+                        ustaBasvuruOnayli = await Http.GetFromJsonAsync<bool>($"api/UstaBasvuru/onaylikontrol/{kullaniciId}");
+                    }
+                }
+            }
+            catch
+            {
+                // Hata durumunda da login sayfasına gönderebilirsin
+                Navigation.NavigateTo("/login", true);
+                return;
+            }
+        }
+        else
+        {
+            Navigation.NavigateTo("/login", true);
+            return;
+        }
+
+        loading = false;
+    }
+
+
+    public class Kullanici
+    {
+        public int Id { get; set; }
+        public string AdSoyad { get; set; }
+        public string Rol { get; set; }
+        public string Email { get; set; }
+        public bool IsActive { get; set; }
+    }
+}

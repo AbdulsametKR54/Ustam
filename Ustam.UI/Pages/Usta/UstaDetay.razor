@@ -1,0 +1,218 @@
+﻿@page "/usta/usta-detay/{id:int}"
+@inject HttpClient Http
+@inject Blazored.LocalStorage.ILocalStorageService localStorage
+@inject NavigationManager Navigation
+@using Ustam.Application.DTOs
+
+<h3>Usta Detay</h3>
+
+@if (usta is null)
+{
+    <p>Yükleniyor...</p>
+}
+else
+{
+    <div class="usta-detay-card">
+        <h4>@usta.AdSoyad</h4>
+        <p><strong>Meslek:</strong> @usta.Meslek</p>
+        <p><strong>Şehir / İlçe:</strong> @usta.Sehir / @usta.Ilce</p>
+        <p><strong>Telefon:</strong> @usta.Telefon</p>
+        <p><strong>Ortalama Puan:</strong> @usta.OrtalamaPuan</p>
+
+        @if (!puanVerildiMi)
+        {
+            <div class="card mt-4 p-4 shadow-sm" style="max-width: 400px;">
+                <h5 class="mb-3">Ustaya Puan Ver</h5>
+
+                <div class="mb-3">
+                    <label for="temizlik" class="form-label">Temizlik</label>
+                    <input id="temizlik" type="number" min="1" max="5" placeholder="1 ile 5 arasında" class="form-control" @bind="puan.Temizlik" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="davranis" class="form-label">Davranış</label>
+                    <input id="davranis" type="number" min="1" max="5" placeholder="1 ile 5 arasında" class="form-control" @bind="puan.Davranis" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="fiyat" class="form-label">Fiyat</label>
+                    <input id="fiyat" type="number" min="1" max="5" placeholder="1 ile 5 arasında" class="form-control" @bind="puan.Fiyat" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="yorum" class="form-label">Yorum</label>
+                    <textarea id="yorum" class="form-control" rows="3" @bind="puan.Yorum" placeholder="İstersen yorum bırakabilirsin..."></textarea>
+                </div>
+
+                <button class="btn btn-primary w-100" @onclick="PuanVer">Gönder</button>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info mt-4" style="max-width: 400px;">
+                Bu ustaya daha önce puan verdiniz.
+            </div>
+        }
+
+        @* Yorumlar Bölümü *@
+        <h5 class="mt-5">Yapılan Yorumlar</h5>
+        @if (yorumlar == null)
+        {
+            <p>Yorumlar yükleniyor...</p>
+        }
+        else if (!yorumlar.Any())
+        {
+            <p>Henüz yorum yapılmamış.</p>
+        }
+        else
+        {
+            <div class="list-group mt-3" style="max-width: 600px;">
+                @foreach (var y in yorumlar)
+                {
+                    <div class="list-group-item mb-2 shadow-sm">
+                        <strong>@y.KullaniciAdi</strong> <small class="text-muted">(@y.Tarih.ToString("dd.MM.yyyy"))</small>
+                        <div>
+                            <small>
+                                Temizlik: @y.Temizlik, Davranış: @y.Davranis, Fiyat: @y.Fiyat
+                            </small>
+                        </div>
+                        <p>@y.Yorum</p>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int id { get; set; }
+
+    private UstaDto? usta;
+    private int kullaniciId;
+    private bool puanVerildiMi = false;
+    private PuanDto puan = new();
+    private List<PuanYorumDto>? yorumlar;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var token = await localStorage.GetItemAsync<string>("token");
+        if (!string.IsNullOrEmpty(token))
+        {
+            if (!Http.DefaultRequestHeaders.Contains("Authorization"))
+            {
+                Http.DefaultRequestHeaders.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            }
+        }
+        var kullaniciIdStr = await localStorage.GetItemAsync<string>("kullaniciId");
+        if (int.TryParse(kullaniciIdStr, out int parsedKullaniciId))
+        {
+            kullaniciId = parsedKullaniciId;
+            puan.KullaniciId = kullaniciId;
+            puan.UstaId = id;
+
+            try
+            {
+                var mevcutPuan = await Http.GetFromJsonAsync<PuanDto>($"api/puan/by-usta/{id}/kullanici/{kullaniciId}");
+                if (mevcutPuan != null)
+                    puanVerildiMi = true;
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                puanVerildiMi = false;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Beklenmeyen hata: " + ex.Message);
+            }
+
+        }
+
+        await YükleUsta();
+        await YükleYorumlar();
+    }
+
+    private async Task YükleUsta()
+    {
+        try
+        {
+            usta = await Http.GetFromJsonAsync<UstaDto>($"api/usta/{id}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Usta yükleme hatası: " + ex.Message);
+        }
+    }
+
+    private async Task YükleYorumlar()
+    {
+        try
+        {
+            yorumlar = await Http.GetFromJsonAsync<List<PuanYorumDto>>($"api/puan/usta/{id}/yorumlar");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Yorum yükleme hatası: " + ex.Message);
+        }
+    }
+
+    private async Task PuanVer()
+    {
+        if (puan.Temizlik is < 1 or > 5 ||
+            puan.Davranis is < 1 or > 5 ||
+            puan.Fiyat is < 1 or > 5)
+        {
+            Console.WriteLine("Geçersiz puan aralığı.");
+            return;
+        }
+
+        var yeniPuan = new
+        {
+            KullaniciId = puan.KullaniciId,
+            UstaId = puan.UstaId,
+            Temizlik = puan.Temizlik,
+            Davranis = puan.Davranis,
+            Fiyat = puan.Fiyat,
+            Yorum = puan.Yorum
+        };
+
+        var response = await Http.PostAsJsonAsync("api/puan", yeniPuan);
+
+        if (response.IsSuccessStatusCode)
+        {
+            puanVerildiMi = true;
+            await YükleYorumlar();
+            Console.WriteLine("Puan başarıyla gönderildi.");
+        }
+        else
+        {
+            var mesaj = await response.Content.ReadAsStringAsync();
+            Console.WriteLine("Hata: " + mesaj);
+        }
+    }
+
+
+
+    public class UstaDto
+    {
+        public int Id { get; set; }
+        public string AdSoyad { get; set; }
+        public string Meslek { get; set; }
+        public string Sehir { get; set; }
+        public string Ilce { get; set; }
+        public string Telefon { get; set; }
+        public float OrtalamaPuan { get; set; }
+    }
+
+    public class PuanYorumDto
+    {
+        public int Id { get; set; }
+        public int Temizlik { get; set; }
+        public int Davranis { get; set; }
+        public int Fiyat { get; set; }
+        public string Yorum { get; set; } = "";
+        public DateTime Tarih { get; set; }
+        public string KullaniciAdi { get; set; } = "";
+    }
+}

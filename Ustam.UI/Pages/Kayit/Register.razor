@@ -1,0 +1,106 @@
+﻿@page "/kayit/register"
+@layout EmptyLayout
+@inject NavigationManager Navigation
+@inject HttpClient Http
+@using System.ComponentModel.DataAnnotations
+
+<div class="form-wrapper">
+    <div class="form-box">
+        <EditForm Model="@registerModel" OnValidSubmit="HandleRegister">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="validation-message" />
+
+            <h3>Kayıt Ol</h3>
+
+            <div class="form-group">
+                <label for="adsoyad">Ad Soyad</label>
+                <InputText id="adsoyad" @bind-Value="registerModel.AdSoyad" class="form-control" placeholder="Ad Soyad" />
+                <ValidationMessage For="@(() => registerModel.AdSoyad)" class="validation-message" />
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <InputText id="email" @bind-Value="registerModel.Email" class="form-control" placeholder="Email" />
+                <ValidationMessage For="@(() => registerModel.Email)" class="validation-message" />
+            </div>
+
+            <div class="form-group">
+                <label for="password">Şifre</label>
+                <InputText id="password" @bind-Value="registerModel.Sifre" type="password" class="form-control" placeholder="Şifre" />
+                <ValidationMessage For="@(() => registerModel.Sifre)" class="validation-message" />
+            </div>
+
+            <div class="form-group">
+                <label for="rol">Rol</label>
+                <InputSelect id="rol" @bind-Value="registerModel.Rol" class="form-control">
+                    <option value="">Rol Seçiniz</option>
+                    <option value="Musteri">Müşteri</option>
+                    <option value="Usta">Usta</option>
+                </InputSelect>
+                <ValidationMessage For="@(() => registerModel.Rol)" class="validation-message" />
+            </div>
+
+            <button type="submit" class="btn-submit">Kayıt Ol</button>
+        </EditForm>
+
+        <p class="switch-page">
+            Zaten hesabınız var mı?
+            <button @onclick="@(() => Navigation.NavigateTo("/"))" class="btn-switch">Giriş Yap</button>
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="error-message">@errorMessage</div>
+        }
+    </div>
+</div>
+
+@code {
+    private RegisterModel registerModel = new();
+    private string errorMessage;
+
+    private async Task HandleRegister()
+    {
+        errorMessage = string.Empty;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/auth/register", registerModel);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                errorMessage = $"Kayıt Başarısız: {response.StatusCode} - {errorContent}";
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Sunucuya ulaşılamadı. Lütfen bağlantınızı kontrol edin. Detay: {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Bir hata oluştu: {ex.Message}";
+        }
+    }
+
+    public class RegisterModel
+    {
+        [Required(ErrorMessage = "Ad Soyad zorunludur")]
+        public string AdSoyad { get; set; }
+
+        [Required(ErrorMessage = "Email zorunludur")]
+        [EmailAddress(ErrorMessage = "Geçerli bir email giriniz")]
+        public string Email { get; set; }
+
+        [Required(ErrorMessage = "Şifre zorunludur")]
+        [MinLength(6, ErrorMessage = "Şifre en az 6 karakter olmalı")]
+        public string Sifre { get; set; }
+
+        [Required(ErrorMessage = "Rol seçimi zorunludur")]
+        public string Rol { get; set; }
+    }
+}
